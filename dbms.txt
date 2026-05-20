@@ -1,0 +1,88 @@
+DELIMITER //
+
+CREATE PROCEDURE GetStudentsByDepartment(IN dname VARCHAR(50))
+BEGIN
+    SELECT s.student_id, s.student_name, s.age, s.gender
+    FROM STUDENT s
+    JOIN DEPARTMENT d
+    ON s.dept_id = d.dept_id
+    WHERE d.dept_name = dname;
+END //
+
+DELIMITER ;
+
+
+DELIMITER //
+
+CREATE TRIGGER prevent_marks_above_100
+BEFORE INSERT ON ENROLLMENT
+FOR EACH ROW
+BEGIN
+    IF NEW.marks > 100 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Marks cannot be greater than 100';
+    END IF;
+END //
+
+DELIMITER ;
+
+DELIMITER //
+
+CREATE PROCEDURE DisplayStudentMarks()
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE sname VARCHAR(50);
+    DECLARE smarks INT;
+
+    DECLARE cur CURSOR FOR
+        SELECT s.student_name, e.marks
+        FROM STUDENT s
+        JOIN ENROLLMENT e
+        ON s.student_id = e.student_id;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO sname, smarks;
+
+        IF done = 1 THEN
+            LEAVE read_loop;
+        END IF;
+
+        SELECT sname AS Student_Name, smarks AS Marks;
+    END LOOP;
+
+    CLOSE cur;
+END //
+
+DELIMITER ;
+
+
+DELIMITER //
+
+CREATE FUNCTION isPalindrome(num INT)
+RETURNS VARCHAR(20)
+DETERMINISTIC
+BEGIN
+    DECLARE original INT;
+    DECLARE rev INT DEFAULT 0;
+    DECLARE rem INT;
+
+    SET original = num;
+
+    WHILE num > 0 DO
+        SET rem = MOD(num, 10);
+        SET rev = rev * 10 + rem;
+        SET num = FLOOR(num / 10);
+    END WHILE;
+
+    IF rev = original THEN
+        RETURN 'Palindrome';
+    ELSE
+        RETURN 'Not Palindrome';
+    END IF;
+END //
+
+DELIMITER ;
